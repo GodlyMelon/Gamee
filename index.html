@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Japanese Verb Matching Game</title>
+
+<style>
+:root {
+  --rainbow-phase: 0deg;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  background: radial-gradient(circle at top, #1a2330, #05070a);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* ===== BOARD (4 x 3) ===== */
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, 150px);
+  gap: 20px;
+}
+
+/* ===== CARD ===== */
+.card {
+  width: 150px;
+  height: 190px;
+  perspective: 1200px;
+  cursor: pointer;
+  position: relative;
+  border-radius: 22px;
+}
+
+/* ===== SYNC RAINBOW BORDER ===== */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 24px;
+  background: conic-gradient(
+    from var(--rainbow-phase),
+    red, orange, yellow, lime, cyan, blue, violet, red
+  );
+  z-index: 0;
+}
+
+.inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s;
+  z-index: 1;
+}
+
+.card.flip .inner {
+  transform: rotateY(180deg);
+}
+
+/* ===== FACE ===== */
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  backface-visibility: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+}
+
+/* ===== BACK ===== */
+.back {
+  background:
+    radial-gradient(circle at top left, rgba(255,182,193,.6), transparent 40%),
+    radial-gradient(circle at bottom right, rgba(255,192,203,.5), transparent 45%),
+    repeating-linear-gradient(
+      45deg,
+      #d9d9d9,
+      #d9d9d9 12px,
+      #cfcfcf 12px,
+      #cfcfcf 24px
+    );
+  color: #fff;
+  font-size: 52px;
+  text-shadow: 0 0 12px rgba(255,180,200,.9);
+}
+
+.back::after {
+  content: "🌸";
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  font-size: 24px;
+}
+
+/* ===== FRONT ===== */
+.front {
+  background: linear-gradient(135deg, #141414, #222);
+  transform: rotateY(180deg);
+  font-size: 28px;
+  color: #fff;
+}
+
+/* ===== EFFECT ===== */
+.correct::before {
+  animation: correctFlash .5s alternate 4;
+}
+@keyframes correctFlash {
+  from { background: #00ff99; }
+  to { background: #00cc66; }
+}
+
+.wrong::before {
+  animation: wrongFlash .25s alternate 4;
+}
+@keyframes wrongFlash {
+  from { background: #ff0033; }
+  to { background: #ff6666; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="board" id="board"></div>
+
+<script>
+/* ===== GLOBAL RAINBOW SYNC ===== */
+let phase = 0;
+setInterval(() => {
+  phase = (phase + 1) % 360;
+  document.documentElement.style.setProperty("--rainbow-phase", phase + "deg");
+}, 30);
+
+/* ===== 6 PAIRS (12 CARDS) ===== */
+const data = [
+  { text: "たべる", pair: 1 },
+  { text: "たべた", pair: 1 },
+  { text: "のむ", pair: 2 },
+  { text: "のんだ", pair: 2 },
+  { text: "いく", pair: 3 },
+  { text: "いった", pair: 3 },
+  { text: "みる", pair: 4 },
+  { text: "みた", pair: 4 },
+  { text: "かく", pair: 5 },
+  { text: "かいた", pair: 5 },
+  { text: "する", pair: 6 },
+  { text: "した", pair: 6 }
+];
+
+data.sort(() => Math.random() - 0.5);
+
+const board = document.getElementById("board");
+let first = null;
+let lock = false;
+
+/* ===== BUILD ===== */
+data.forEach((c, i) => {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.dataset.pair = c.pair;
+
+  card.innerHTML = `
+    <div class="inner">
+      <div class="face back">${i + 1}</div>
+      <div class="face front">${c.text}</div>
+    </div>
+  `;
+
+  card.onclick = () => {
+    if (lock || card.classList.contains("flip")) return;
+
+    card.classList.add("flip");
+
+    if (!first) {
+      first = card;
+      return;
+    }
+
+    lock = true;
+
+    if (first.dataset.pair === card.dataset.pair) {
+      first.classList.add("correct");
+      card.classList.add("correct");
+      setTimeout(() => {
+        first.classList.remove("correct");
+        card.classList.remove("correct");
+        first = null;
+        lock = false;
+      }, 2000);
+    } else {
+      first.classList.add("wrong");
+      card.classList.add("wrong");
+      setTimeout(() => {
+        first.classList.remove("wrong", "flip");
+        card.classList.remove("wrong", "flip");
+        first = null;
+        lock = false;
+      }, 1000);
+    }
+  };
+
+  board.appendChild(card);
+});
+</script>
+
+</body>
+</html>
